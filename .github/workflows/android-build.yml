@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract StandBy project ZIP
+      - name: Extract Android project
         run: |
           unzip -q StandBy-Android-Project.zip -d /tmp/standby-project
           rsync -a --exclude='.github/' /tmp/standby-project/StandBy/ ./
@@ -35,14 +35,13 @@ jobs:
           gradle-version: '8.9'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build StandBy APK
+      - name: Build APK
         run: gradle assembleDebug
 
       - name: Upload APK
@@ -50,3 +49,4 @@ jobs:
         with:
           name: StandBy-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
