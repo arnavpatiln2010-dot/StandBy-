@@ -1,18 +1,23 @@
 
-name: Build StandBy APK
+name: StandBy Android APK Builder
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
 
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build StandBy APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -21,74 +26,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract Android project
-        run: |
-          unzip -q StandBy-Android-Project.zip -d /tmp/standby-project
-          rsync -a --exclude='.github/' /tmp/standby-project/StandBy/ ./
-
-      - name: Fix Java and Kotlin JVM targets
-        run: |
-          cat > app/build.gradle.kts <<'EOF'
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-              id("org.jetbrains.kotlin.plugin.compose")
-          }
-
-          android {
-              namespace = "com.arnav.standby"
-              compileSdk = 35
-
-              defaultConfig {
-                  applicationId = "com.arnav.standby"
-                  minSdk = 26
-                  targetSdk = 35
-                  versionCode = 1
-                  versionName = "0.1.0"
-              }
-
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-
-              buildFeatures {
-                  compose = true
-              }
-          }
-
-          dependencies {
-              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-              implementation("androidx.activity:activity-compose:1.10.0")
-              implementation("androidx.compose.ui:ui")
-              implementation("androidx.compose.ui:ui-tooling-preview")
-              implementation("androidx.compose.material3:material3")
-              implementation("androidx.compose.foundation:foundation")
-              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-              debugImplementation("androidx.compose.ui:ui-tooling")
-          }
-          EOF
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Build Debug APK
         run: gradle assembleDebug
 
-      - name: Upload APK
+      - name: Upload StandBy APK
         uses: actions/upload-artifact@v4
         with:
-          name: StandBy-debug-APK
+          name: StandBy-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
